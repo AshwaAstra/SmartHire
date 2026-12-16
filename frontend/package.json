@@ -10,13 +10,14 @@
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
-    "vite": "latest",
+    "axios": "latest",
+    "bootstrap": "latest",
+    "docx": "latest",
+    "libphonenumber-js": "^1.13.18",
     "react": "latest",
     "react-dom": "latest",
     "react-router-dom": "latest",
-    "axios": "latest",
     "recharts": "latest",
-    "bootstrap": "latest"
-  },
-  "devDependencies": {}
+    "vite": "latest"
+  }
 }

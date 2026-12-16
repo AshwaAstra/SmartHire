@@ -46,7 +46,7 @@ public class LocalTranscriptionService {
 
     public String transcribe(byte[] audio, String mimeType) {
         if (audio.length == 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Audio recording is empty.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Recording is empty.");
         }
         if (!Files.isRegularFile(script)) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
@@ -60,9 +60,12 @@ public class LocalTranscriptionService {
             outputFile = Files.createTempFile("smarthire-speech-", ".log");
             Files.write(audioFile, audio);
 
-            List<String> command = new ArrayList<>(List.of(
-                    pythonLauncher,
-                    "-" + pythonVersion,
+            List<String> command = new ArrayList<>();
+            command.add(pythonLauncher);
+            if (!pythonVersion.isBlank()) {
+                command.add("-" + pythonVersion);
+            }
+            command.addAll(List.of(
                     script.toString(),
                     "--audio", audioFile.toString(),
                     "--model", model,
@@ -76,7 +79,7 @@ public class LocalTranscriptionService {
                         .start();
             } catch (IOException e) {
                 throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                        "Could not start Python. Install Python 3.10 and the local speech dependencies.", e);
+                        "Could not start Python. Install Python and run 'python -m pip install -r requirements-speech.txt' from the backend directory.", e);
             }
 
             boolean completed;
@@ -99,7 +102,7 @@ public class LocalTranscriptionService {
                 String detail = output.lines().filter(line -> !line.isBlank()).reduce((first, last) -> last).orElse("");
                 if (output.contains("No module named 'faster_whisper'")) {
                     throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                            "Install local speech support with: py -3.10 -m pip install -r requirements-speech.txt");
+                            "Install local speech support with: python -m pip install -r requirements-speech.txt");
                 }
                 logger.warn("Local transcription process exited with {}: {}", process.exitValue(), detail);
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
@@ -138,7 +141,9 @@ public class LocalTranscriptionService {
             case "audio/wav" -> ".wav";
             case "audio/mpeg" -> ".mp3";
             case "audio/mp4" -> ".mp4";
-            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported audio format.");
+            case "video/webm" -> ".webm";
+            case "video/mp4" -> ".mp4";
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported recording format.");
         };
     }
 
